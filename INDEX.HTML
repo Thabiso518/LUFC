@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚽ LUFC Savings Tracker</title>
+    <!-- Chart.js from CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Black and White Football Theme */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: 
+                linear-gradient(135deg, 
+                    #000000 0%, 
+                    #1a1a1a 25%, 
+                    #000000 50%, 
+                    #1a1a1a 75%, 
+                    #000000 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Control Panel */
+        .control-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 15px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .control-label {
+            font-weight: bold;
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 0.9em;
+        }
+
+        .control-input {
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            color: white;
+            font-size: 1em;
+        }
+
+        .control-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .control-btn {
+            padding: 10px 15px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9em;
+        }
+
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .control-btn.primary {
+            background: linear-gradient(135deg, 
+                rgba(255, 255, 255, 0.9) 0%,
+                rgba(255, 255, 255, 0.7) 100%);
+            color: #000000;
+            font-weight: bold;
+        }
+
+        .control-btn.danger {
+            background: linear-gradient(135deg, 
+                rgba(255, 50, 50, 0.9) 0%,
+                rgba(255, 100, 100, 0.7) 100%);
+            color: white;
+            font-weight: bold;
+        }
+
+        .control-btn.success {
+            background: linear-gradient(135deg, 
+                rgba(50, 255, 50, 0.9) 0%,
+                rgba(100, 255, 100, 0.7) 100%);
+            color: black;
+            font-weight: bold;
+        }
+
+        /* Header Styles */
+        .header-container {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, 
+                rgba(255, 255, 255, 0.1) 0%,
+                rgba(255, 255, 255, 0.05) 100%);
+            border-radius: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header-container::before {
+            content: "⚽";
+            position: absolute;
+            font-size: 150px;
+            opacity: 0.03;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        h1 {
+            color: #ffffff;
+            font-size: 2.8em;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+        }
+
+        #totalSaved {
+            font-size: 2.2em;
+            color: #ffffff;
+            margin: 20px 0;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px 30px;
+            border-radius: 15px;
+            display: inline-block;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            animation: glow 3s infinite alternate;
+        }
+
+        @keyframes glow {
+            0% { box-shadow: 0 0 10px rgba(255, 255, 255, 0.2); }
+            100% { box-shadow: 0 0 30px rgba(255, 255, 255, 0.4); }
+        }
+
+        /* Summary Stats */
+        .summary-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #ffffff;
+            margin: 5px 0;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        /* Member List */
+        #memberList {
+            list-style: none;
+            padding: 0;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            margin: 20px 0;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        #memberList::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        #memberList::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+
+        #memberList::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+        }
+
+        #memberList li {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            gap: 15px;
+            transition: all 0.3s ease;
+        }
+
+        #memberList li:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .profile-pic-container {
+            position: relative;
+            width: 50px;
+            height: 50px;
+            flex-shrink: 0;
+        }
+
+        .profile-pic {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            background: linear-gradient(45deg, #333333, #666666);
+        }
+
+        .member-details {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .member-name {
+            font-weight: bold;
+            font-size: 1.2em;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 5px;
+        }
+
+        .member-total {
+            font-size: 1.1em;
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 5px 10px;
+            border-radius: 6px;
+            display: inline-block;
+        }
+
+        .member-controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .money-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .amount-input {
+            width: 80px;
+            padding: 8px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 6px;
+            color: white;
+            text-align: center;
+        }
+
+        .money-btn {
+            padding: 8px 15px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.9em;
+        }
+
+        .money-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .money-btn.add {
+            background: linear-gradient(135deg, 
+                rgba(50, 255, 50, 0.9) 0%,
+                rgba(100, 255, 100, 0.7) 100%);
+            color: black;
+            font-weight: bold;
+        }
+
+        .money-btn.subtract {
+            background: linear-gradient(135deg, 
+                rgba(255, 50, 50, 0.9) 0%,
+                rgba(255, 100, 100, 0.7) 100%);
+            color: white;
+            font-weight: bold;
+        }
+
+        .money-btn.set {
+            background: linear-gradient(135deg, 
+                rgba(50, 150, 255, 0.9) 0%,
+                rgba(100, 180, 255, 0.7) 100%);
+            color: white;
+            font-weight: bold;
+        }
+
+        .member-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .action-btn {
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.8em;
+        }
+
+        .action-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .action-btn.edit {
+            background: rgba(255, 255, 100, 0.2);
+            color: #ffff00;
+        }
+
+        .action-btn.delete {
+            background: rgba(255, 50, 50, 0.2);
+            color: #ff5555;
+        }
+
+        /* Chart Container */
+        #chartContainer {
+            margin-top: 30px;
+            height: 600px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 15px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        #chartContainer::before {
+            content: "⚽";
+            position: absolute;
+            font-size: 150px;
+            opacity: 0.03;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation: rotateSlow 20s infinite linear;
+        }
+
+        @keyframes rotateSlow {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        #myChart {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 15px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            max-width: 500px;
+            width: 90%;
+        }
+
+        .modal-title {
+            color: white;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            text-align: center;
+        }
+
+        .modal-input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            color: white;
+            font-size: 1em;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .modal-btn.primary {
+            background: linear-gradient(135deg, 
+                rgba(255, 255, 255, 0.9) 0%,
+                rgba(255, 255, 255, 0.7) 100%);
+            color: #000000;
+        }
+
+        .modal-btn.secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+            
+            #totalSaved {
+                font-size: 1.5em;
+                padding: 10px 20px;
+            }
+            
+            .control-panel {
+                grid-template-columns: 1fr;
+            }
+            
+            #memberList li {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+            
+            .member-controls {
+                width: 100%;
+            }
+            
+            #chartContainer {
+                height: 400px;
+                padding: 10px;
+            }
+            
+            .summary-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        /* Animation for updates */
+        @keyframes highlightUpdate {
+            0% { background-color: rgba(255, 255, 255, 0.3); }
+            100% { background-color: transparent; }
+        }
+
+        .updated {
+            animation: highlightUpdate 1s ease-out;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <div class="header-container">
+        <h1>⚽ LUFC Savings Tracker ⚽</h1>
+        <h2 id="totalSaved">Total Saved: M0</h2>
+    </div>
+
+    <!-- Control Panel -->
+    <div class="control-panel">
+        <div class="control-group">
+            <div class="control-label">Add New Member</div>
+            <div class="control-buttons">
+                <input type="text" id="newMemberName" class="control-input" placeholder="Member Name">
+                <input type="number" id="newMemberAmount" class="control-input" placeholder="Starting Amount" value="6">
+                <button class="control-btn primary" onclick="addNewMember()">
+                    <i class="fas fa-user-plus"></i> Add
+                </button>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <div class="control-label">Quick Actions</div>
+            <div class="control-buttons">
+                <button class="control-btn" onclick="addToAll(5)">
+                    <i class="fas fa-plus"></i> Add M5 to All
+                </button>
+                <button class="control-btn" onclick="addToAll(10)">
+                    <i class="fas fa-plus"></i> Add M10 to All
+                </button>
+                <button class="control-btn" onclick="addToAll(20)">
+                    <i class="fas fa-plus"></i> Add M20 to All
+                </button>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <div class="control-label">Data Management</div>
+            <div class="control-buttons">
+                <button class="control-btn" onclick="exportData()">
+                    <i class="fas fa-download"></i> Export
+                </button>
+                <button class="control-btn" onclick="importData()">
+                    <i class="fas fa-upload"></i> Import
+                </button>
+                <button class="control-btn danger" onclick="resetData()">
+                    <i class="fas fa-trash"></i> Reset
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Statistics -->
+    <div class="summary-stats">
+        <div class="stat-card">
+            <div class="stat-label">Total Members</div>
+            <div class="stat-value" id="totalMembers">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Average per Person</div>
+            <div class="stat-value" id="averageAmount">M0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Weekly Progress</div>
+            <div class="stat-value" id="weeklyProgress">0%</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Monthly Target</div>
+            <div class="stat-value" id="monthlyTarget">M0</div>
+        </div>
+    </div>
+
+    <!-- Member List -->
+    <ul id="memberList"></ul>
+
+    <!-- Chart Container -->
+    <div id="chartContainer">
+        <canvas id="myChart"></canvas>
+    </div>
+
+    <!-- Edit Modal -->
+    <div class="modal" id="editModal">
+        <div class="modal-content">
+            <div class="modal-title">Edit Member</div>
+            <input type="text" id="editName" class="modal-input" placeholder="Name">
+            <input type="number" id="editAmount" class="modal-input" placeholder="Amount">
+            <div class="modal-buttons">
+                <button class="modal-btn primary" onclick="saveEdit()">Save</button>
+                <button class="modal-btn secondary" onclick="closeModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'lufcSavings2026';
+        let data = JSON.parse(localStorage.getItem(STORAGE_KEY)) || { members: [] };
+        let editingMemberIndex = -1;
+
+        // Initialize with LUFC team if empty
+        if (data.members.length === 0) {
+            data.members = [
+                { name: "SESIU", total: 6 },
+                { name: "Katleho", total: 6 },
+                { name: "LEWA", total: 6 },
+                { name: "Tshepo", total: 6 },
+                { name: "SEHAPI", total: 6 },
+                { name: "MOLAWA", total: 6 },
+                { name: "MOKESI", total: 6 },
+                { name: "Khotso", total: 6 },
+                { name: "MENYA", total: 6 },
+                { name: "INKETSI", total: 6 },
+                { name: "BUTH", total: 6 },
+                { name: "NANGO", total: 6 },
+                { name: "BENITO", total: 6 },
+                { name: "MOSHEPA", total: 6 },
+                { name: "MAHASE", total: 6 },
+                { name: "PHIRI", total: 6 },
+                { name: "RASTA", total: 6 },
+                { name: "MOKOALELI", total: 6 },
+                { name: "TSENYANE", total: 6 },
+                { name: "KUPTA", total: 6 },
+                { name: "RANKO 2", total: 6 },
+                { name: "MAKOENYA", total: 6 },
+                { name: "SELE", total: 6 },
+                { name: "MOSHEPA 2", total: 6 },
+                { name: "SKORA", total: 6 },
+                { name: "LEBESA", total: 6 },
+                { name: "JAPI", total: 6 },
+                { name: "TUMISANG", total: 6 }
+            ];
+            saveData();
+        }
+
+        // Core Functions
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            updateDisplay();
+        }
+
+        function updateDisplay() {
+            updateStats();
+            renderMembers();
+            updateChart();
+        }
+
+        function calculateTotal() {
+            return data.members.reduce((sum, m) => sum + m.total, 0);
+        }
+
+        function calculateAverage() {
+            if (data.members.length === 0) return 0;
+            return calculateTotal() / data.members.length;
+        }
+
+        function calculateWeeklyProgress() {
+            const targetPerWeek = 20;
+            const average = calculateAverage();
+            return Math.min(100, Math.round((average / targetPerWeek) * 100));
+        }
+
+        function calculateMonthlyTarget() {
+            return data.members.length * 80;
+        }
+
+        // Stats Update
+        function updateStats() {
+            const total = calculateTotal();
+            const average = calculateAverage();
+            const weeklyProgress = calculateWeeklyProgress();
+            const monthlyTarget = calculateMonthlyTarget();
+            
+            document.getElementById('totalSaved').textContent = `Total Saved: M${total}`;
+            document.getElementById('totalMembers').textContent = data.members.length;
+            document.getElementById('averageAmount').textContent = `M${Math.round(average)}`;
+            document.getElementById('weeklyProgress').textContent = `${weeklyProgress}%`;
+            document.getElementById('monthlyTarget').textContent = `M${monthlyTarget}`;
+            
+            // Update progress bar color
+            const progressCard = document.getElementById('weeklyProgress').closest('.stat-card');
+            if (weeklyProgress >= 100) {
+                progressCard.style.background = 'rgba(50, 255, 50, 0.2)';
+            } else if (weeklyProgress >= 50) {
+                progressCard.style.background = 'rgba(255, 255, 50, 0.2)';
+            } else {
+                progressCard.style.background = 'rgba(255, 50, 50, 0.2)';
+            }
+        }
+
+        // Member Management
+        function addNewMember() {
+            const nameInput = document.getElementById('newMemberName');
+            const amountInput = document.getElementById('newMemberAmount');
+            
+            const name = nameInput.value.trim();
+            const amount = parseInt(amountInput.value) || 0;
+            
+            if (!name) {
+                alert('Please enter a name');
+                return;
+            }
+            
+            if (data.members.some(m => m.name.toLowerCase() === name.toLowerCase())) {
+                alert('Member already exists!');
+                return;
+            }
+            
+            data.members.push({
+                name: name,
+                total: amount
+            });
+            
+            nameInput.value = '';
+            amountInput.value = '6';
+            saveData();
+        }
+
+        function updateMemberAmount(index, amount, operation = 'add') {
+            const member = data.members[index];
+            const originalAmount = member.total;
+            
+            switch(operation) {
+                case 'add':
+                    member.total += amount;
+                    break;
+                case 'subtract':
+                    member.total = Math.max(0, member.total - amount);
+                    break;
+                case 'set':
+                    member.total = Math.max(0, amount);
+                    break;
+            }
+            
+            saveData();
+            
+            // Highlight the updated member
+            const listItems = document.querySelectorAll('#memberList li');
+            if (listItems[index]) {
+                listItems[index].classList.add('updated');
+                setTimeout(() => {
+                    listItems[index].classList.remove('updated');
+                }, 1000);
+            }
+        }
+
+        function editMember(index) {
+            const member = data.members[index];
+            editingMemberIndex = index;
+            
+            document.getElementById('editName').value = member.name;
+            document.getElementById('editAmount').value = member.total;
+            document.getElementById('editModal').style.display = 'flex';
+        }
+
+        function saveEdit() {
+            if (editingMemberIndex === -1) return;
+            
+            const newName = document.getElementById('editName').value.trim();
+            const newAmount = parseInt(document.getElementById('editAmount').value) || 0;
+            
+            if (!newName) {
+                alert('Please enter a name');
+                return;
+            }
+            
+            data.members[editingMemberIndex].name = newName;
+            data.members[editingMemberIndex].total = newAmount;
+            
+            closeModal();
+            saveData();
+        }
+
+        function deleteMember(index) {
+            if (confirm(`Delete ${data.members[index].name}? This cannot be undone!`)) {
+                data.members.splice(index, 1);
+                saveData();
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('editModal').style.display = 'none';
+            editingMemberIndex = -1;
+        }
+
+        // Bulk Operations
+        function addToAll(amount) {
+            if (confirm(`Add M${amount} to ALL ${data.members.length} members?`)) {
+                data.members.forEach(member => {
+                    member.total += amount;
+                });
+                saveData();
+            }
+        }
+
+        // Data Management
+        function exportData() {
+            const exportData = {
+                members: data.members,
+                timestamp: new Date().toISOString(),
+                total: calculateTotal()
+            };
+            
+            const dataStr = JSON.stringify(exportData, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            
+            const exportFileDefaultName = `lufc-savings-${new Date().toISOString().split('T')[0]}.json`;
+            
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+        }
+
+        function importData() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            
+            input.onchange = function(e) {
+                const file = e.target.files[0];
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    try {
+                        const importedData = JSON.parse(e.target.result);
+                        if (importedData.members && Array.isArray(importedData.members)) {
+                            if (confirm(`Import ${importedData.members.length} members? This will replace current data.`)) {
+                                data.members = importedData.members;
+                                saveData();
+                                alert('Data imported successfully!');
+                            }
+                        } else {
+                            alert('Invalid data format!');
+                        }
+                    } catch (error) {
+                        alert('Error reading file!');
+                    }
+                };
+                
+                reader.readAsText(file);
+            };
+            
+            input.click();
+        }
+
+        function resetData() {
+            if (confirm('Reset ALL data to default LUFC team with M6 each? This cannot be undone!')) {
+                data.members = [
+                    { name: "SESIU", total: 6 },
+                    { name: "Katleho", total: 6 },
+                    { name: "LEWA", total: 6 },
+                    { name: "Tshepo", total: 6 },
+                    { name: "SEHAPI", total: 6 },
+                    { name: "MOLAWA", total: 6 },
+                    { name: "MOKESI", total: 6 },
+                    { name: "Khotso", total: 6 },
+                    { name: "MENYA", total: 6 },
+                    { name: "INKETSI", total: 6 },
+                    { name: "BUTH", total: 6 },
+                    { name: "NANGO", total: 6 },
+                    { name: "BENITO", total: 6 },
+                    { name: "MOSHEPA", total: 6 },
+                    { name: "MAHASE", total: 6 },
+                    { name: "PHIRI", total: 6 },
+                    { name: "RASTA", total: 6 },
+                    { name: "MOKOALELI", total: 6 },
+                    { name: "TSENYANE", total: 6 },
+                    { name: "KUPTA", total: 6 },
+                    { name: "RANKO 2", total: 6 },
+                    { name: "MAKOENYA", total: 6 },
+                    { name: "SELE", total: 6 },
+                    { name: "MOSHEPA 2", total: 6 },
+                    { name: "SKORA", total: 6 },
+                    { name: "LEBESA", total: 6 },
+                    { name: "JAPI", total: 6 },
+                    { name: "TUMISANG", total: 6 }
+                ];
+                saveData();
+                alert('Data reset to default!');
+            }
+        }
+
+        // Render Members
+        function renderMembers() {
+            const memberList = document.getElementById('memberList');
+            memberList.innerHTML = '';
+            
+            data.members.forEach((member, index) => {
+                const li = document.createElement('li');
+                
+                // Profile picture
+                const picContainer = document.createElement('div');
+                picContainer.className = 'profile-pic-container';
+                
+                const profilePic = document.createElement('div');
+                profilePic.className = 'profile-pic';
+                profilePic.innerHTML = '👤';
+                
+                picContainer.appendChild(profilePic);
+                
+                // Member details
+                const detailsDiv = document.createElement('div');
+                detailsDiv.className = 'member-details';
+                
+                const nameDiv = document.createElement('div');
+                nameDiv.className = 'member-name';
+                nameDiv.innerHTML = `
+                    <i class="fas fa-user"></i>
+                    <span>${member.name}</span>
+                `;
+                
+                const totalDiv = document.createElement('div');
+                totalDiv.className = 'member-total';
+                totalDiv.textContent = `M${member.total}`;
+                
+                detailsDiv.appendChild(nameDiv);
+                detailsDiv.appendChild(totalDiv);
+                
+                // Money controls
+                const moneyControls = document.createElement('div');
+                moneyControls.className = 'money-controls';
+                
+                const amountInput = document.createElement('input');
+                amountInput.type = 'number';
+                amountInput.className = 'amount-input';
+                amountInput.placeholder = 'Amount';
+                amountInput.value = '20';
+                
+                const addBtn = document.createElement('button');
+                addBtn.className = 'money-btn add';
+                addBtn.innerHTML = '<i class="fas fa-plus"></i> Add';
+                addBtn.onclick = () => updateMemberAmount(index, parseInt(amountInput.value) || 0, 'add');
+                
+                const subtractBtn = document.createElement('button');
+                subtractBtn.className = 'money-btn subtract';
+                subtractBtn.innerHTML = '<i class="fas fa-minus"></i> Subtract';
+                subtractBtn.onclick = () => updateMemberAmount(index, parseInt(amountInput.value) || 0, 'subtract');
+                
+                const setBtn = document.createElement('button');
+                setBtn.className = 'money-btn set';
+                setBtn.innerHTML = '<i class="fas fa-equals"></i> Set';
+                setBtn.onclick = () => updateMemberAmount(index, parseInt(amountInput.value) || 0, 'set');
+                
+                moneyControls.appendChild(amountInput);
+                moneyControls.appendChild(addBtn);
+                moneyControls.appendChild(subtractBtn);
+                moneyControls.appendChild(setBtn);
+                
+                // Member actions
+                const actionsDiv = document.createElement('div');
+                actionsDiv.className = 'member-actions';
+                
+                const editBtn = document.createElement('button');
+                editBtn.className = 'action-btn edit';
+                editBtn.innerHTML = '<i class="fas fa-edit"></i>';
+                editBtn.title = 'Edit Member';
+                editBtn.onclick = () => editMember(index);
+                
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'action-btn delete';
+                deleteBtn.innerHTML = '<i class="fas fa-trash"></i>';
+                deleteBtn.title = 'Delete Member';
+                deleteBtn.onclick = () => deleteMember(index);
+                
+                actionsDiv.appendChild(editBtn);
+                actionsDiv.appendChild(deleteBtn);
+                
+                // Combine all controls
+                const controlsDiv = document.createElement('div');
+                controlsDiv.className = 'member-controls';
+                controlsDiv.appendChild(moneyControls);
+                controlsDiv.appendChild(actionsDiv);
+                
+                // Assemble the list item
+                li.appendChild(picContainer);
+                li.appendChild(detailsDiv);
+                li.appendChild(controlsDiv);
+                
+                memberList.appendChild(li);
+            });
+        }
+
+        // Chart
+        let chart;
+        function updateChart() {
+            const sorted = [...data.members].sort((a, b) => b.total - a.total);
+            const labels = sorted.map(m => m.name);
+            const amounts = sorted.map(m => m.total);
+            
+            const backgroundColors = amounts.map(amount => {
+                const brightness = Math.min(255, 150 + amount * 2);
+                return `rgba(${brightness}, ${brightness}, ${brightness}, 0.8)`;
+            });
+            
+            const ctx = document.getElementById('myChart').getContext('2d');
+            
+            if (chart) {
+                chart.data.labels = labels;
+                chart.data.datasets[0].data = amounts;
+                chart.data.datasets[0].backgroundColor = backgroundColors;
+                chart.update();
+            } else {
+                chart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Contribution (M)',
+                            data: amounts,
+                            backgroundColor: backgroundColors,
+                            borderColor: '#ffffff',
+                            borderWidth: 2,
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: true },
+                            title: {
+                                display: true,
+                                text: '🏆 LUFC Team Contributions 🏆',
+                                color: '#ffffff',
+                                font: { size: 18, weight: 'bold' }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: context => `💰 M${context.parsed.x}`
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: value => 'M' + value,
+                                    color: '#ffffff'
+                                },
+                                grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                            },
+                            y: {
+                                ticks: { color: '#ffffff' },
+                                grid: { color: 'rgba(255, 255, 255, 0.05)' }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // Initialize
+        function init() {
+            updateDisplay();
+            
+            // Close modal on escape key
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeModal();
+            });
+            
+            // Close modal on outside click
+            document.getElementById('editModal').addEventListener('click', (e) => {
+                if (e.target === document.getElementById('editModal')) {
+                    closeModal();
+                }
+            });
+        }
+
+        // Start the app
+        init();
+    </script>
+</body>
+</html>
